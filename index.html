@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مافيا أونلاين - النسخة الاحترافية</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --accent: #ef4444;
+            --text-main: #f8fafc;
+            --secondary: #334155;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            height: -webkit-fill-available;
+            overflow: hidden;
+        }
+
+        /* شاشة الدخول - محسنة للموبايل */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at center, #1e293b, #0f172a);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .login-box {
+            background: rgba(30, 41, 59, 0.9);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 350px;
+            text-align: center;
+            border: 1px solid var(--secondary);
+        }
+
+        input {
+            width: 100%;
+            padding: 14px;
+            margin: 10px 0;
+            border-radius: 12px;
+            border: 1px solid var(--secondary);
+            background: #0f172a;
+            color: white;
+            font-size: 16px; /* يمنع الزووم التلقائي في الآيفون */
+        }
+
+        button {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:active { transform: scale(0.98); }
+
+        /* الهيدر */
+        header {
+            background: var(--card-bg);
+            padding: 10px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--secondary);
+        }
+
+        #roomInfo { font-size: 0.9rem; color: #94a3b8; }
+
+        /* التقسيم الرئيسي */
+        .app-content {
+            display: flex;
+            flex: 1;
+            overflow: hidden;
+            flex-direction: row;
+        }
+
+        @media (max-width: 800px) {
+            .app-content { flex-direction: column; }
+        }
+
+        /* منطقة اللعب واللاعبين */
+        #gameWorld {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 12px;
+            align-content: start;
+        }
+
+        .player-card {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 15px 10px;
+            text-align: center;
+            border: 2px solid transparent;
+            position: relative;
+        }
+
+        .player-card.me { border-color: #3b82f6; }
+        .player-card.dead { opacity: 0.5; filter: grayscale(1); }
+        .player-card b { display: block; margin-bottom: 5px; font-size: 0.9rem; }
+
+        /* منطقة الدردشة - تصميم عصري */
+        .chat-section {
+            width: 350px;
+            background: #0b1120;
+            display: flex;
+            flex-direction: column;
+            border-right: 1px solid var(--secondary);
+        }
+
+        @media (max-width: 800px) {
+            .chat-section { width: 100%; height: 40%; border-right: none; border-top: 1px solid var(--secondary); }
+        }
+
+        #chatDisplay {
+            flex: 1;
+            overflow-y: auto;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .msg-bubble {
+            background: var(--secondary);
+            padding: 8px 12px;
+            border-radius: 12px;
+            max-width: 85%;
+            width: fit-content;
+            font-size: 0.9rem;
+        }
+
+        .msg-bubble b { color: #60a5fa; font-size: 0.8rem; display: block; }
+
+        .chat-input-area {
+            padding: 10px;
+            background: var(--card-bg);
+            display: flex;
+            gap: 8px;
+        }
+
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+    <div id="loginScreen">
+        <div class="login-box">
+            <h2 style="margin-top:0">🎭 مافيا سيريـا</h2>
+            <input type="text" id="roomName" placeholder="اسم الغرفة (مثال: friends)" autocomplete="off">
+            <input type="text" id="userName" placeholder="اسمك المستعار" autocomplete="off">
+            <button id="joinBtn">دخول أونلاين</button>
+            <p id="statusMsg" style="font-size: 12px; color: #94a3b8; margin-top: 15px;"></p>
+        </div>
+    </div>
+
+    <header>
+        <div id="roomInfo">غرفة: <span id="roomDisplay">---</span></div>
+        <button id="shareBtn" style="width: auto; padding: 5px 10px; font-size: 12px; background: #3b82f6;">نسخ الرابط لرفاقك 🔗</button>
+    </header>
+
+    <div class="app-content">
+        <section id="gameWorld"></section>
+
+        <aside class="chat-section">
+            <div id="chatDisplay"></div>
+            <div class="chat-input-area">
+                <input type="text" id="chatInput" placeholder="اكتب هنا..." style="margin:0">
+                <button id="sendBtn" style="width: 70px;">إرسال</button>
+            </div>
+        </aside>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, update, get } from "https://www.gstatic.com/firebasejs/9.17.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBI4hAhPDu-6WqkQ_xyi1gEpWWg6-W0G-4",
+            authDomain: "mafiagame-79aa1.firebaseapp.com",
+            databaseURL: "https://mafiagame-79aa1-default-rtdb.firebaseio.com",
+            projectId: "mafiagame-79aa1",
+            storageBucket: "mafiagame-79aa1.firebasestorage.app",
+            messagingSenderId: "1089602542603",
+            appId: "1:1089602542603:web:e666a3a908ffa333b13b0e"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+
+        let myId = localStorage.getItem('player_uid') || 'p' + Math.floor(Math.random()*99999);
+        localStorage.setItem('player_uid', myId);
+
+        let roomName = "";
+        let myUserName = "";
+
+        // دخول اللعبة
+        document.getElementById('joinBtn').onclick = async () => {
+            roomName = document.getElementById('roomName').value.trim().toLowerCase();
+            myUserName = document.getElementById('userName').value.trim();
+
+            if(!roomName || !myUserName) return alert("عبّي البيانات يا بطل");
+
+            // تسجيل اللاعب
+            await update(ref(db, `rooms/${roomName}/players/${myId}`), {
+                id: myId,
+                name: myUserName,
+                alive: true
+            });
+
+            document.getElementById('loginScreen').classList.add('hidden');
+            document.getElementById('roomDisplay').innerText = roomName;
+            startSync();
+        };
+
+        // ميزة نسخ الرابط
+        document.getElementById('shareBtn').onclick = () => {
+            const dummy = document.createElement('input');
+            document.body.appendChild(dummy);
+            dummy.value = `اسم الغرفة هو: ${roomName}`;
+            dummy.select();
+            document.execCommand('copy');
+            document.body.removeChild(dummy);
+            alert("تم نسخ اسم الغرفة! ابعته لرفقاتك");
+        };
+
+        function startSync() {
+            // مزامنة اللاعبين
+            onValue(ref(db, `rooms/${roomName}/players`), (snapshot) => {
+                const world = document.getElementById('gameWorld');
+                world.innerHTML = "";
+                const players = snapshot.val() || {};
+                Object.values(players).forEach(p => {
+                    const card = document.createElement('div');
+                    card.className = `player-card ${p.id === myId ? 'me' : ''} ${!p.alive ? 'dead' : ''}`;
+                    card.innerHTML = `<b>${p.name}</b><small>${p.alive ? '🟢 حي' : '🔴 ميت'}</small>`;
+                    world.appendChild(card);
+                });
+            });
+
+            // مزامنة الدردشة
+            onValue(ref(db, `rooms/${roomName}/chat`), (snapshot) => {
+                const display = document.getElementById('chatDisplay');
+                display.innerHTML = "";
+                snapshot.forEach(snap => {
+                    const m = snap.val();
+                    display.innerHTML += `<div class="msg-bubble"><b>${m.sender}</b>${m.text}</div>`;
+                });
+                display.scrollTop = display.scrollHeight;
+            });
+        }
+
+        // إرسال رسالة
+        document.getElementById('sendBtn').onclick = sendMessage;
+        function sendMessage() {
+            const input = document.getElementById('chatInput');
+            if(!input.value.trim()) return;
+            push(ref(db, `rooms/${roomName}/chat`), {
+                sender: myUserName,
+                text: input.value
+            });
+            input.value = "";
+        }
+    </script>
+</body>
+</html>
